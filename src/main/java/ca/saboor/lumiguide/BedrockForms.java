@@ -81,5 +81,5 @@ final class BedrockForms {
     private Class<?> generic() throws ClassNotFoundException { return type("org.geysermc.cumulus.form.util.FormBuilder"); }
     private Class<?> type(String name) throws ClassNotFoundException { return Class.forName(name, true, loader); }
     private void failed(Throwable e) { plugin.getLogger().warning("Floodgate handbook form unavailable: " + e.getMessage()); }
-    private void fallback(Player p) { p.sendMessage("Could not open the handbook form. Read the docs at https://luminaramc.org/docs/ or try /guide again."); }
+    private void fallback(Player p) { p.sendMessage("Could not open the handbook form. Read the docs at " + plugin.handbookUrl() + " or try /guide again."); }
 }

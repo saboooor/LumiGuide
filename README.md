@@ -94,4 +94,11 @@ Add the image title `"sprite-only"` to omit the visible label while retaining a 
 ![Paper](minecraft:item/paper "sprite-only")
 ```
 
-For crafting grids, write three lines of three icon-only images separated by ` | `, using Markdown hard line breaks (two spaces at each row end). Barrier sprites can mark empty slots; explain the placeholder under the grid. The shared recipe guides use this layout inside `audience:minecraft` blocks. Their `audience:website` blocks show larger SVG crafting diagrams instead.
+For crafting grids, write three lines of three icon-only images separated by a single space, using Markdown hard line breaks (two spaces at each row end). Barrier sprites can mark empty slots; explain the placeholder under the grid. The shared recipe guides use this layout inside `audience:minecraft` blocks. Their `audience:website` blocks show larger SVG crafting diagrams instead.
+
+The optional version 1 `root` field declares the absolute handbook URL, for example
+`"root": "https://acornmc.org/help/"`. The plugin uses its path for validation,
+direct guide commands, and related links (including underscored slugs), and uses
+the URL in its Bedrock fallback. Page paths stay as published by the website.
+Older feeds without `root` infer the path prefix from their first page and resolve
+the fallback URL against the configured API source.

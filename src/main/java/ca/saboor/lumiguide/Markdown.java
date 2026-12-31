@@ -24,10 +24,15 @@ final class Markdown {
     private record Run(String text, Style style, net.kyori.adventure.key.Key sprite, boolean iconOnly) {
         Run(String text, Style style) { this(text, style, null, false); }
     }
+    private java.util.function.Predicate<String> guideLink = destination -> destination.startsWith("/") && !destination.startsWith("//");
     private final List<Run> runs = new ArrayList<>();
 
     private static Markdown parse(String source) {
+        return parse(source, destination -> destination.startsWith("/") && !destination.startsWith("//"));
+    }
+    private static Markdown parse(String source, java.util.function.Predicate<String> guideLink) {
         Markdown renderer = new Markdown();
+        renderer.guideLink = guideLink;
         renderer.node(Parser.builder().extensions(List.of(TablesExtension.create(), StrikethroughExtension.create())).build().parse(source),
             Style.style(NamedTextColor.WHITE), 0);
         return renderer;
@@ -36,7 +41,10 @@ final class Markdown {
         return parse(source).runs.stream().map(Run::text).collect(java.util.stream.Collectors.joining()).strip();
     }
     static Component render(String source) {
-        Markdown renderer = parse(source);
+        return render(source, destination -> destination.startsWith("/") && !destination.startsWith("//"));
+    }
+    static Component render(String source, java.util.function.Predicate<String> guideLink) {
+        Markdown renderer = parse(source, guideLink);
         if (renderer.runs.stream().allMatch(run -> run.text.isBlank())) return Component.text("No content yet.");
         Component content = Component.empty();
         for (Run run : renderer.runs) {
@@ -126,7 +134,7 @@ final class Markdown {
             }
         } else if (node instanceof Link n) {
             Style link = style.color(NamedTextColor.BLUE).decorate(TextDecoration.UNDERLINED)
-                .hoverEvent(HoverEvent.showText(Component.text(n.getDestination().startsWith("/docs/") ? "Use the guide button below to follow this link" : n.getDestination())));
+                .hoverEvent(HoverEvent.showText(Component.text(guideLink.test(n.getDestination()) ? "Use the guide button below to follow this link" : n.getDestination())));
             try {
                 URI uri = URI.create(n.getDestination());
                 if (("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme())) && uri.getHost() != null)
@@ -134,7 +142,7 @@ final class Markdown {
             } catch (IllegalArgumentException ignored) { /* Render malformed destinations as labels. */ }
             children(node, link, depth);
             // Bedrock form text cannot contain clickable links; retain external URLs in the body.
-            if (!n.getDestination().startsWith("/docs/")) text(" (" + n.getDestination() + ")", style.color(NamedTextColor.GRAY));
+            if (!guideLink.test(n.getDestination())) text(" (" + n.getDestination() + ")", style.color(NamedTextColor.GRAY));
         } else if (node instanceof Image image && image.getDestination().matches("minecraft:(item|block)/[a-z0-9_]+")) {
             String label = plainCell(image).replace("§", "");
             if (label.isBlank()) label = image.getDestination().substring(image.getDestination().indexOf('/') + 1).replace('_', ' ');

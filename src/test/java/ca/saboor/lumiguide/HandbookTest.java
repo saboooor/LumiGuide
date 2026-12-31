@@ -5,6 +5,30 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HandbookTest {
+    @Test void usesDeclaredRootForAcornPathsLinksAndCommands() {
+        var source = new Handbook.Page("/help/", "Handbook", null, null,
+            "[A](/help/preventing_grief/#claims) [B](preventing_grief/) [C](https://acornmc.org/help/preventing_grief/) [External](https://example.org/help/preventing_grief/)", null, null);
+        var target = new Handbook.Page("/help/preventing_grief/", "Preventing Grief", null, null, "Read", null, null);
+        var feed = new Handbook.Feed(1, "https://acornmc.org/help/", List.of(), List.of(source, target)).checked();
+        assertEquals("/help/", feed.rootPath());
+        assertEquals(target.path(), feed.guidePath("preventing_grief"));
+        assertEquals(target.path(), feed.guidePath(target.path()));
+        assertEquals(List.of(target), feed.buttons(source).stream().map(Handbook.GuideButton::target).toList());
+        assertEquals("https://acornmc.org/help/", feed.website("https://example.org/api/docs/"));
+        assertNull(feed.linkPath("https://example.org/help/preventing_grief/", source.path()));
+        assertNull(feed.guidePath("../rules"));
+        assertFalse(feed.validPath("/helpful/page/"));
+        assertFalse(feed.validPath("/help/../rules/"));
+        assertThrows(IllegalArgumentException.class, () -> new Handbook.Feed(1, "javascript:bad", List.of(), List.of(source)).checked());
+        assertThrows(IllegalArgumentException.class, () -> new Handbook.Feed(1, "https://acornmc.org/docs/", List.of(), List.of(source)).checked());
+    }
+    @Test void infersRootForLegacyFeedsWithoutHardCodingASite() {
+        var page = new Handbook.Page("/manual/first_steps/", "Start", null, null, "Read", null, null);
+        var feed = new Handbook.Feed(1, List.of(), List.of(page)).checked();
+        assertEquals("/manual/", feed.rootPath());
+        assertEquals(page.path(), feed.guidePath("first_steps"));
+        assertEquals("https://example.org/manual/", feed.website("https://example.org/api/docs/"));
+    }
     @Test void rendersMarkdownWithoutExecutingCommandsOrHtml() {
         String text = Handbook.render("## Travel\n\nUse **waystones** and `/home`.\n\n<script>bad()</script>\n\n[Help](/docs/travel/)\n");
         assertTrue(text.contains("Travel")); assertTrue(text.contains("Use waystones and /home."));

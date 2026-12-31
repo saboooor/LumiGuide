@@ -79,6 +79,10 @@ public final class LumiGuide extends JavaPlugin {
             } finally { fetching.set(false); }
         });
     }
+    String handbookUrl() {
+        String source = getConfig().getString("source", "https://luminaramc.org/api/docs/");
+        return feed == null ? source : feed.website(source);
+    }
     void sync(Runnable task) { if (isEnabled()) getServer().getScheduler().runTask(this, task); }
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
@@ -90,8 +94,7 @@ public final class LumiGuide extends JavaPlugin {
         if (args.length == 0) home(player);
         else {
             String query = String.join(" ", args);
-            String path = query.startsWith("/docs/") ? query : "/docs/" + query;
-            if (!path.endsWith("/")) path += "/";
+            String path = feed.guidePath(query);
             if (feed.page(path) != null) article(player, path); else results(player, query);
         }
         return true;
@@ -141,7 +144,7 @@ public final class LumiGuide extends JavaPlugin {
         if (feed.page(parent) != null && !parent.equals(path)) buttons.add(new Button(feed.page(parent).sprite(), "Category overview", () -> article(p, parent, current)));
         buttons.add(new Button(ButtonIcon.BACK, "Back", back));
         buttons.add(new Button(ButtonIcon.SEARCH, "Search", () -> home(p)));
-        show(p, page.title(), page.content(), buttons);
+        show(p, page.title(), Markdown.render(page.markdown(), destination -> feed.linkPath(destination, page.path()) != null), buttons);
     }
     private void show(Player p, String title, String text, List<Button> buttons) {
         show(p, title, Component.text(text), buttons);
